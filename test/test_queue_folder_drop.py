@@ -196,6 +196,56 @@ check("alakasiz dosya reddedilir", event.ignored and not event.accepted)
 
 window.close()
 
+# --- 7) "Klasor Ekle…" dugmesi --------------------------------------------
+print("\n7) Klasor Ekle dugmesi")
+window = gui.MainWindow()
+window.queue_table.setRowCount(0)
+
+from PySide6.QtWidgets import QPushButton  # noqa: E402
+
+buttons = [b.text() for b in window.findChildren(QPushButton)]
+check("dugme var", any("Klasör Ekle" in text for text in buttons), str(buttons[:6]))
+
+calls: list[tuple] = []
+original_dir = gui.QFileDialog.getExistingDirectory
+
+
+def fake_dir(*args, **kwargs):
+    calls.append((args, kwargs))
+    return str(root)
+
+
+gui.QFileDialog.getExistingDirectory = staticmethod(fake_dir)
+try:
+    window._choose_queue_folder()
+    check("2 satir eklendi", window.queue_table.rowCount() == 2,
+          str(window.queue_table.rowCount()))
+    added = [
+        Path(window.queue_table.item(row, 0).data(Qt.UserRole)).name
+        for row in range(window.queue_table.rowCount())
+    ]
+    check("videolar geldi", sorted(added) == ["1. Bölüm.mp4", "2. bölüm.mkv"], str(added))
+    check("dialog cagrildi", len(calls) == 1, str(len(calls)))
+    check("baslikta 'klasör' gecer",
+          any("klasör" in str(arg).lower() for arg in calls[0][0]), str(calls[0][0][1:3]))
+
+    window._choose_queue_folder()
+    check("tekrar eklemez", window.queue_table.rowCount() == 2,
+          str(window.queue_table.rowCount()))
+
+    # Iptal: bos donus -> satir yok, log yok
+    logs2: list[str] = []
+    window._append_log = logs2.append
+    before = window.queue_table.rowCount()
+    gui.QFileDialog.getExistingDirectory = staticmethod(lambda *a, **k: "")
+    window._choose_queue_folder()
+    check("iptal satir eklemez", window.queue_table.rowCount() == before)
+    check("iptal sessiz (log yok)", logs2 == [], str(logs2))
+finally:
+    gui.QFileDialog.getExistingDirectory = original_dir
+
+window.close()
+
 failed = [label for label, ok, _ in checks if not ok]
 print()
 if failed:

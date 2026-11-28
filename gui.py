@@ -485,11 +485,17 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         add_button = QPushButton("Dosya Ekle…")
         add_button.clicked.connect(self._choose_queue_files)
+        folder_button = QPushButton("Klasör Ekle…")
+        folder_button.setToolTip(
+            "Bir klasör seçin: içindeki tüm videolar alt klasörleriyle birlikte eklenir."
+        )
+        folder_button.clicked.connect(self._choose_queue_folder)
         remove_button = QPushButton("Seçileni Kaldır")
         remove_button.clicked.connect(self._remove_selected_queue)
         clear_button = QPushButton("Listeyi Temizle")
         clear_button.clicked.connect(self._clear_queue)
         row.addWidget(add_button)
+        row.addWidget(folder_button)
         row.addWidget(remove_button)
         row.addWidget(clear_button)
         row.addStretch(1)
@@ -1712,6 +1718,14 @@ class MainWindow(QMainWindow):
         files, _ = QFileDialog.getOpenFileNames(self, "Videoları seçin", "", VIDEO_FILTER)
         if files:
             self._add_to_queue(files)
+
+    def _choose_queue_folder(self) -> None:
+        """Klasor secip icindeki videolari kuyruga ekler (surukle-birak ile ayni yol)."""
+        folder = QFileDialog.getExistingDirectory(
+            self, "Videoların bulunduğu klasörü seçin"
+        )
+        if folder:
+            self._add_to_queue([folder])
 
     def _add_to_queue(self, files: list[str]) -> None:
         # Klasor birakildiysa icindeki videolari topla (alt klasorler dahil).

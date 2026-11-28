@@ -270,8 +270,20 @@ failed whenever the machine was busy).
   huge tree never freezes the UI while you are still dragging.
 - The single-video tab still rejects folders — it takes one file.
 
-Scope note: there is no separate "Add folder…" button yet; the file dialog
-still picks files. Say the word if you want one.
+Scope note: **Klasör Ekle…** covers the folder-picker case, so the remaining
+gap is gone.
+
+---
+
+## What's new in 2.9
+
+**"Klasör Ekle…" button**
+- Next to **Dosya Ekle…** on the Queue tab, **Klasör Ekle…** opens a folder
+  picker and adds every video inside it, subfolders included.
+- It reuses the **same** code path as drag-and-drop (`_add_to_queue` →
+  `expand_paths`), so hidden-folder skipping, alphabetical order and the
+  duplicate check behave identically.
+- Cancelling the picker is silent: no rows, no log noise.
 
 ---
 
@@ -442,7 +454,8 @@ general glossary from Settings is used.
 You can also drop a **folder**: its videos are added, including subfolders.
 Hidden folders (`.…`) are skipped, order is alphabetical, and dropping the same
 folder twice does not duplicate rows. A folder with no videos is reported in the
-log instead of failing silently.
+log instead of failing silently. **Klasör Ekle…** does the same from a folder
+picker, so dragging is not required.
 
 ### Translate SRT tab
 Drop an existing `.srt`. Optionally pick a video (for burn-in or soft

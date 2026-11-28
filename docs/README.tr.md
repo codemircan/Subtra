@@ -263,8 +263,19 @@ yükliyken kırılıyordu).
   böylece dev bir ağaç sürüklerken arayüz kilitlenmez.
 - Tek video sekmesi klasörü hâlâ reddeder — orası tek dosya içindir.
 
-Kapsam notu: ayrı bir "Klasör ekle…" düğmesi yok; dosya seçme penceresi hâlâ
-dosya seçiyor. İsterseniz eklerim.
+Kapsam notu: **Klasör Ekle…** düğmesi klasör seçme ihtiyacını karşılıyor.
+
+---
+
+## 2.9'da neler yeni
+
+**"Klasör Ekle…" düğmesi**
+- Kuyruk sekmesinde **Dosya Ekle…**'nin yanında **Klasör Ekle…** var: klasör
+  seçme penceresini açar, içindeki videoları alt klasörleriyle ekler.
+- Sürükle-bırak ile **aynı** kod yolunu kullanır (`_add_to_queue` →
+  `expand_paths`), yani gizli klasör atlama, alfabetik sıra ve tekrar koruması
+  birebir aynı.
+- Seçimden vazgeçmek sessizdir: satır da log da eklenmez.
 
 ---
 
@@ -433,7 +444,8 @@ sözlük geçerlidir.
 Kuyruğa bir **klasör** de bırakabilirsiniz: içindeki videolar, **alt klasörler
 dahil** eklenir. Gizli klasörler (`.…`) atlanır, sıra alfabetiktir ve aynı
 klasörü ikinci kez bırakmak satır çoğaltmaz. Video içermeyen klasör sessizce
-yutulmaz; logda bildirilir.
+yutulmaz; logda bildirilir. **Klasör Ekle…** düğmesi aynı işi klasör seçme
+penceresiyle yapar; sürüklemek zorunlu değil.
 
 ### SRT Çevir sekmesi
 Var olan `.srt` dosyasını bırakın. İsterseniz bir video da seçin (burn-in veya
