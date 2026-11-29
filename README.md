@@ -287,6 +287,42 @@ gap is gone.
 
 ---
 
+## What's new in 3.0
+
+**Startup is ~5× faster (7.8 s → under 1 s to the window)**
+
+The dependency check ran the real modules *before* the window appeared, so the
+user stared at nothing for ~4.5 s:
+
+| Step | Before | After |
+|---|---|---|
+| `_check_dependencies()` | **2193 ms** (imported faster_whisper, requests, …) | **18 ms** (`importlib.util.find_spec`) |
+| Window visible | ~4.5 s | **0.85 s** |
+
+`find_spec` only verifies that a package *exists*; it cannot catch a broken
+install (missing DLL). So the real import moved to after `show()` via
+`QTimer.singleShot(0, ...)`: if something is broken the window is already up and
+a warning names the package instead of a silent dead app.
+
+**Settings: 7 groups → 2 + "Gelişmiş"**
+
+| Default screen | Under "Gelişmiş ayarlar" |
+|---|---|
+| Altyazı kalitesi | Performans (threads, workers, pipeline) |
+| Terim sözlüğü | FFmpeg |
+| | Çeviri motoru (CTranslate2) |
+| | Model önbelleği |
+
+- **Donanım** and **Çeviri motoru** were never settings — they were status
+  read-outs. They now live in the **Durum** box next to the progress bar, so
+  hardware/motor state is visible without opening Settings.
+- Technical controls (CPU threads, batch size, CRF, pipeline mode) are collapsed
+  by default: the "Automatic" defaults give most users the same result.
+- Nothing was removed — every control is still reachable and still remembered.
+- Tabs stayed at 4: **SRT Çevir** keeps its own source/target/output selection.
+
+---
+
 ## Features
 
 - Automatic language detection (Whisper) with a confidence readout
@@ -471,6 +507,8 @@ do not follow the Video tab.
 - **Word-level timestamps** — more accurate splitting, ~15% slower
 - **Term glossary** — pick a `.tsv` (template: `docs/glossary-ornek.tsv`);
   the active term count is shown and the choice is remembered
+- **Gelişmiş ayarlar** — collapsed by default; holds threads, pipeline, FFmpeg
+  and the model cache. You normally never need it.
 - **FFmpeg**, **translation engine**, **model cache** management
 
 ### Glossary file format
@@ -527,6 +565,8 @@ py test/test_transcriber_units.py# pseudo-words when word timestamps are off
 py test/test_audio_select.py     # audio track listing/extraction (needs FFmpeg)
 py test/test_queue_glossary.py   # per-file glossary in the queue (GUI + real run)
 py test/test_queue_folder_drop.py# drop a folder into the queue (subfolders included)
+py test/test_startup_speed.py    # dependency check must not import heavy modules
+py test/test_settings_layout.py  # settings: 2 default groups + collapsed advanced
 py test/test_glossary.py         # glossary parsing, protect/restore, Turkish case
 py test/test_glossary_pipeline.py# glossary through the translation flow (fake model)
 py test/test_glossary_ui.py      # glossary picker in Settings

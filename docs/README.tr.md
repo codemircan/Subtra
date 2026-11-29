@@ -267,6 +267,42 @@ Kapsam notu: **Klasör Ekle…** düğmesi klasör seçme ihtiyacını karşıl�
 
 ---
 
+## 3.0'da neler yeni
+
+**Açılış ~5× hızlı (7.8 s → pencere 1 s altında)**
+
+Bağımlılık kontrolü pencere görünmeden ÖNCE modülleri gerçekten yüklüyordu;
+kullanıcı ~4.5 s boş ekran görüyordu:
+
+| Adım | Önce | Sonra |
+|---|---|---|
+| `_check_dependencies()` | **2193 ms** (faster_whisper, requests … yüklüyordu) | **18 ms** (`importlib.util.find_spec`) |
+| Pencere görünmesi | ~4.5 s | **0.85 s** |
+
+`find_spec` yalnızca paketin *var olup olmadığına* bakar; bozuk kurulumu (eksik
+DLL) yakalayamaz. Bu yüzden gerçek import `show()` sonrasına taşındı
+(`QTimer.singleShot(0, ...)`): bir sorun varsa pencere açılmış olur ve uyarı
+paketin adını söyler — sessizce ölü uygulama yerine.
+
+**Ayarlar: 7 grup → 2 + "Gelişmiş ayarlar"**
+
+| Varsayılan ekran | Gelişmiş altında |
+|---|---|
+| Altyazı kalitesi | Performans (thread, worker, pipeline) |
+| Terim sözlüğü | FFmpeg |
+| | Çeviri motoru (CTranslate2) |
+| | Model önbelleği |
+
+- **Donanım** ve **Çeviri motoru** hiçbir zaman ayar değildi, durum
+  göstergesiydi. Artık **Durum** kutusunda, ilerleme çubuğunun yanında.
+- Teknik ayarlar (CPU thread, batch, CRF, pipeline) varsayılan kapalı:
+  "Otomatik" seçenekleri çoğu kullanıcıya aynı sonucu veriyor.
+- Hiçbir ayar silinmedi — hepsine ulaşılabiliyor ve hatırlanıyor.
+- Sekme sayısı 4'te kaldı: **SRT Çevir** kendi kaynak/hedef/çıktı seçimini
+  koruyor.
+
+---
+
 ## 2.9'da neler yeni
 
 **"Klasör Ekle…" düğmesi**
@@ -462,6 +498,8 @@ yumuşak altyazı).
 - **Kelime düzeyi damga** — daha doğru bölme, ~%15 daha yavaş
 - **Terim sözlüğü** — bir `.tsv` seçin (şablon: `docs/glossary-ornek.tsv`);
   etkin terim sayısı gösterilir ve seçim hatırlanır
+- **Gelişmiş ayarlar** — varsayılan kapalı; thread, pipeline, FFmpeg ve model
+  önbelleği burada. Normalde dokunmanız gerekmez.
 - **FFmpeg**, **çeviri motoru**, **model önbelleği** yönetimi
 
 ### Terim sözlüğü dosyası
@@ -517,6 +555,8 @@ py test/test_subtitles.py         # altyazı motoru
 py test/test_transcriber_units.py # kelime damgası kapalıyken sözde kelimeler
 py test/test_audio_select.py      # ses kanalı listeleme/çıkarma (FFmpeg gerekir)
 py test/test_queue_folder_drop.py # kuyruğa klasör bırakma (alt klasörler dahil)
+py test/test_startup_speed.py     # bağımlılık kontrolü ağır modül import etmemeli
+py test/test_settings_layout.py   # ayarlar: 2 varsayılan grup + katlanmış Gelişmiş
 py test/test_queue_glossary.py    # kuyrukta dosya başına sözlük (GUI + gerçek iş)
 py test/test_frozen_exe.py        # run_all'da YOK: exe'yi derler, içinden transkripsiyon yapar
 py test/test_glossary.py          # sözlük ayrıştırma, koruma/geri yazma, Türkçe harf

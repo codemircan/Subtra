@@ -58,6 +58,8 @@ for name in (
     "test/test_frozen_exe.py",
     "test/test_queue_glossary.py",
     "test/test_queue_folder_drop.py",
+    "test/test_startup_speed.py",
+    "test/test_settings_layout.py",
 ):
     check(f"EN belgeli: {name}", name in EN)
     check(f"TR belgeli: {name}", name in TR)

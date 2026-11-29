@@ -29,6 +29,8 @@ TESTS = [
     ("CI workflow doğrulama", ["test/test_ci_workflow.py"], False),
     ("Dokümantasyon", ["test/test_docs.py"], False),
     ("Başlatma (DPI / konsol)", ["test/test_startup.py"], False),
+    ("Açılış hızı", ["test/test_startup_speed.py"], False),
+    ("Ayarlar düzeni", ["test/test_settings_layout.py"], False),
     ("Altyazı birim testleri", ["test/test_subtitles.py"], False),
     ("Transcriber birimleri", ["test/test_transcriber_units.py"], False),
     ("Ses kanalı seçimi", ["test/test_audio_select.py"], False),

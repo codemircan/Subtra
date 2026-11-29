@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -303,7 +304,8 @@ class MainWindow(QMainWindow):
         root.addWidget(self.tabs, 3)
 
         # Durum -------------------------------------------------------------
-        status_box = QGroupBox("Durum")
+        self.status_box = QGroupBox("Durum")
+        status_box = self.status_box
         status_layout = QVBoxLayout(status_box)
         status_layout.setContentsMargins(8, 6, 8, 6)
         self.stage_label = QLabel("Hazır")
@@ -317,6 +319,20 @@ class MainWindow(QMainWindow):
 
         self.detected_label = QLabel("Tespit edilen dil: —")
         status_layout.addWidget(self.detected_label)
+
+        # Donanim ve motor durumu: AYAR DEGIL, bilgi. Ayarlar sekmesinden
+        # buraya tasindi (7 grup -> 4).
+        self.hardware_label = QLabel("Donanım: —")
+        self.hardware_label.setStyleSheet("color: #6b7280;")
+        status_layout.addWidget(self.hardware_label)
+
+        self.engine_label = QLabel("Çeviri motoru: kontrol edilmedi")
+        self.engine_label.setStyleSheet("color: #6b7280;")
+        self.engine_label.setToolTip(
+            "CTranslate2 çalışıyor mu? Ayarlar → Gelişmiş → Kontrol Et."
+        )
+        status_layout.addWidget(self.engine_label)
+
         root.addWidget(status_box)
 
         # Log ---------------------------------------------------------------
@@ -651,57 +667,9 @@ class MainWindow(QMainWindow):
         page = QWidget()
         layout = QVBoxLayout(page)
 
-        # Donanim -----------------------------------------------------------
-        hardware_box = QGroupBox("Donanım")
-        hardware_layout = QVBoxLayout(hardware_box)
-        self.hardware_label = QLabel("—")
-        hardware_layout.addWidget(self.hardware_label)
-        self.pipeline_hint = _make_hint("")
-        hardware_layout.addWidget(self.pipeline_hint)
-        layout.addWidget(hardware_box)
-
-        # Performans --------------------------------------------------------
-        perf_box = QGroupBox("Performans")
-        perf_layout = QVBoxLayout(perf_box)
-
-        threads_row = QHBoxLayout()
-        threads_row.addWidget(QLabel("CPU thread:"))
-        self.threads_spin = QSpinBox()
-        self.threads_spin.setRange(0, 64)
-        self.threads_spin.setSpecialValueText("Otomatik")
-        threads_row.addWidget(self.threads_spin)
-        threads_row.addSpacing(12)
-        threads_row.addWidget(QLabel("num_workers:"))
-        self.workers_spin = QSpinBox()
-        self.workers_spin.setRange(1, 8)
-        threads_row.addWidget(self.workers_spin)
-        threads_row.addStretch(1)
-        perf_layout.addLayout(threads_row)
-        perf_layout.addWidget(
-            _make_hint(
-                "Otomatik: fiziksel çekirdek sayısı kullanılır. num_workers > 1 "
-                "bellek tüketimini artırır."
-            )
-        )
-
-        pipeline_row = QHBoxLayout()
-        pipeline_row.addWidget(QLabel("Transkripsiyon + çeviri paralel:"))
-        self.pipeline_combo = QComboBox()
-        self.pipeline_combo.addItem("Otomatik (önerilen)", "auto")
-        self.pipeline_combo.addItem("Her zaman açık", "on")
-        self.pipeline_combo.addItem("Kapalı", "off")
-        pipeline_row.addWidget(self.pipeline_combo)
-        pipeline_row.addStretch(1)
-        perf_layout.addLayout(pipeline_row)
-        perf_layout.addWidget(
-            _make_hint(
-                "Paralel çalışma yalnızca 6+ fiziksel çekirdekte gerçek kazanç sağlar; "
-                "altında Whisper ile NLLB birbirinin thread'lerini çalar."
-            )
-        )
-        self.pipeline_effective = _make_hint("")
-        perf_layout.addWidget(self.pipeline_effective)
-        layout.addWidget(perf_box)
+        # Sirasi: once kullanicinin ciktiya dokunan kararlari, sonra teknik
+        # ayarlar "Gelismis" altinda. Eski duzen 7 grup / 34 dugmeydi.
+        # Donanim ve Ceviri motoru durum gostergeleri artik Durum kutusunda.
 
         # Altyazi kalitesi --------------------------------------------------
         quality_box = QGroupBox("Altyazı kalitesi")
@@ -796,6 +764,75 @@ class MainWindow(QMainWindow):
         )
         layout.addWidget(glossary_box)
 
+        # Gelismis (katlanmis) -----------------------------------------------
+        # Teknik ayarlar: %95 kullanici "Otomatik" ile ayni sonucu alir.
+        self.advanced_toggle = QToolButton()
+        self.advanced_toggle.setText("Gelişmiş ayarlar")
+        self.advanced_toggle.setCheckable(True)
+        self.advanced_toggle.setChecked(False)
+        self.advanced_toggle.setArrowType(Qt.RightArrow)
+        self.advanced_toggle.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.advanced_toggle.setStyleSheet(
+            "QToolButton { border: none; font-weight: bold; padding: 4px 0; }"
+        )
+        layout.addWidget(self.advanced_toggle)
+
+        self.advanced_box = QWidget()
+        advanced_layout = QVBoxLayout(self.advanced_box)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        self.advanced_box.setVisible(False)
+
+        def toggle_advanced(checked: bool) -> None:
+            self.advanced_box.setVisible(checked)
+            self.advanced_toggle.setArrowType(Qt.DownArrow if checked else Qt.RightArrow)
+
+        self.advanced_toggle.toggled.connect(toggle_advanced)
+
+        # Performans --------------------------------------------------------
+        perf_box = QGroupBox("Performans")
+        perf_layout = QVBoxLayout(perf_box)
+
+        threads_row = QHBoxLayout()
+        threads_row.addWidget(QLabel("CPU thread:"))
+        self.threads_spin = QSpinBox()
+        self.threads_spin.setRange(0, 64)
+        self.threads_spin.setSpecialValueText("Otomatik")
+        threads_row.addWidget(self.threads_spin)
+        threads_row.addSpacing(12)
+        threads_row.addWidget(QLabel("num_workers:"))
+        self.workers_spin = QSpinBox()
+        self.workers_spin.setRange(1, 8)
+        threads_row.addWidget(self.workers_spin)
+        threads_row.addStretch(1)
+        perf_layout.addLayout(threads_row)
+        perf_layout.addWidget(
+            _make_hint(
+                "Otomatik: fiziksel çekirdek sayısı kullanılır. num_workers > 1 "
+                "bellek tüketimini artırır."
+            )
+        )
+
+        pipeline_row = QHBoxLayout()
+        pipeline_row.addWidget(QLabel("Transkripsiyon + çeviri paralel:"))
+        self.pipeline_combo = QComboBox()
+        self.pipeline_combo.addItem("Otomatik (önerilen)", "auto")
+        self.pipeline_combo.addItem("Her zaman açık", "on")
+        self.pipeline_combo.addItem("Kapalı", "off")
+        pipeline_row.addWidget(self.pipeline_combo)
+        pipeline_row.addStretch(1)
+        perf_layout.addLayout(pipeline_row)
+        perf_layout.addWidget(
+            _make_hint(
+                "Paralel çalışma yalnızca 6+ fiziksel çekirdekte gerçek kazanç sağlar; "
+                "altında Whisper ile NLLB birbirinin thread'lerini çalar."
+            )
+        )
+        self.pipeline_effective = _make_hint("")
+        perf_layout.addWidget(self.pipeline_effective)
+        self.pipeline_hint = _make_hint("")
+        perf_layout.addWidget(self.pipeline_hint)
+        advanced_layout.addWidget(perf_box)
+
         # FFmpeg ------------------------------------------------------------
         ffmpeg_box = QGroupBox("FFmpeg")
         ffmpeg_layout = QVBoxLayout(ffmpeg_box)
@@ -815,14 +852,16 @@ class MainWindow(QMainWindow):
         ffmpeg_row.addWidget(self.ffmpeg_page_button)
         ffmpeg_row.addStretch(1)
         ffmpeg_layout.addLayout(ffmpeg_row)
-        layout.addWidget(ffmpeg_box)
+        advanced_layout.addWidget(ffmpeg_box)
 
         # Ceviri motoru -----------------------------------------------------
         engine_box = QGroupBox("Çeviri motoru (CTranslate2)")
         engine_layout = QVBoxLayout(engine_box)
-        self.engine_label = QLabel("Kontrol edilmedi")
-        self.engine_label.setStyleSheet("color: #6b7280;")
-        engine_layout.addWidget(self.engine_label)
+        engine_layout.addWidget(
+            _make_hint(
+                "Durum üstteki 'Durum' kutusunda görünür. Sorun şüphesinde kontrol edin."
+            )
+        )
         engine_row = QHBoxLayout()
         self.engine_check_button = QPushButton("Kontrol Et")
         self.engine_check_button.clicked.connect(lambda: self._check_engine(announce=True))
@@ -834,7 +873,7 @@ class MainWindow(QMainWindow):
         engine_row.addWidget(self.vcredist_button)
         engine_row.addStretch(1)
         engine_layout.addLayout(engine_row)
-        layout.addWidget(engine_box)
+        advanced_layout.addWidget(engine_box)
 
         # Model onbellegi ---------------------------------------------------
         cache_box = QGroupBox("Model önbelleği")
@@ -864,7 +903,8 @@ class MainWindow(QMainWindow):
         cache_row.addWidget(self.cache_folder_button)
         cache_row.addWidget(self.cache_total_label, 1)
         cache_layout.addLayout(cache_row)
-        layout.addWidget(cache_box)
+        advanced_layout.addWidget(cache_box)
+        layout.addWidget(self.advanced_box)
 
         layout.addStretch(1)
 
